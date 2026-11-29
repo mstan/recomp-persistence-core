@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# Carried upstream zlib: keep bytes identical to the release tarball (see SHA256SUMS).
+third_party/zlib/** -text

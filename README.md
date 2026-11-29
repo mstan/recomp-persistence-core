@@ -31,7 +31,7 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure --timeout 0
 ```
 
-Requires C11/C++17, threads and zlib 1.2.9 or newer. Use `add_subdirectory` and link `recomp-persistence-core::core`. Windows MinGW and the portable POSIX source paths are provided; only the recorded host/toolchain is qualified by this extraction's test evidence. No installed binary ABI is promised yet.
+Requires C11/C++17 and threads. zlib comes from the system when a copy of 1.2.9 or newer is found; otherwise the build compiles the pinned static zlib 1.3.1 carried in `third_party/zlib`, so MSVC, MinGW, Linux and macOS need no installed zlib. `-DRECOMP_PERSISTENCE_ZLIB=SYSTEM` requires the system copy and `=BUNDLED` always uses the carried one. Use `add_subdirectory` and link `recomp-persistence-core::core`. Windows MinGW and the portable POSIX source paths are provided; only the recorded host/toolchain is qualified by this extraction's test evidence. No installed binary ABI is promised yet.
 
 ## Snapshot storage
 
