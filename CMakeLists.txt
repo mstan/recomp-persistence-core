@@ -14,8 +14,27 @@ if(RECOMP_PERSISTENCE_ZLIB STREQUAL "SYSTEM")
   find_package(ZLIB 1.2.9 REQUIRED)
 elseif(RECOMP_PERSISTENCE_ZLIB STREQUAL "AUTO")
   find_package(ZLIB 1.2.9 QUIET)
+  # A zlib found on PATH may belong to another toolchain (MSYS2's MinGW zlib
+  # under MSVC: its headers do not compile there). Use it only if this
+  # compiler can build and link against it; otherwise take the bundled copy.
+  if(TARGET ZLIB::ZLIB)
+    include(CheckCSourceCompiles)
+    include(CMakePushCheckState)
+    cmake_push_check_state(RESET)
+    set(CMAKE_REQUIRED_LIBRARIES ZLIB::ZLIB)
+    set(CMAKE_REQUIRED_QUIET ON)
+    check_c_source_compiles([=[
+#include <zlib.h>
+int main(void) { return compressBound(1) == 0 || zlibVersion()[0] == 0; }
+]=] RECOMP_PERSISTENCE_SYSTEM_ZLIB_USABLE)
+    cmake_pop_check_state()
+    if(NOT RECOMP_PERSISTENCE_SYSTEM_ZLIB_USABLE)
+      message(STATUS "recomp-persistence-core: system zlib at ${ZLIB_INCLUDE_DIRS} does not build with this compiler; using the bundled copy")
+      set(RECOMP_PERSISTENCE_ZLIB_REJECTED ON)
+    endif()
+  endif()
 endif()
-if(NOT RECOMP_PERSISTENCE_ZLIB STREQUAL "BUNDLED" AND TARGET ZLIB::ZLIB)
+if(NOT RECOMP_PERSISTENCE_ZLIB STREQUAL "BUNDLED" AND TARGET ZLIB::ZLIB AND NOT RECOMP_PERSISTENCE_ZLIB_REJECTED)
   set(RECOMP_PERSISTENCE_ZLIB_TARGET ZLIB::ZLIB)
   message(STATUS "recomp-persistence-core: zlib = system ${ZLIB_VERSION_STRING}")
 else()
