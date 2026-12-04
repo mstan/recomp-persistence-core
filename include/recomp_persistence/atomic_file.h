@@ -4,10 +4,18 @@
 #define RECOMP_HOST_ATOMIC_FILE_H
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
 typedef struct RecompAtomicFile RecompAtomicFile;
+/* Native CREATE_NEW/O_EXCL stream, including UTF-8 Windows paths. Existing
+ * targets are never opened. The caller owns fclose, resource limits and any
+ * synchronization; failures can leave only its newly created incomplete file.
+ * binary=0 selects native text translation, binary!=0 selects binary bytes.
+ * This is a streaming counterpart to recomp_file_create_exclusive, without
+ * depending on a C runtime's support for the optional fopen x mode. */
+FILE *recomp_file_open_exclusive(const char *path, int binary);
 /* UTF-8 path on Windows, native path bytes on POSIX. Begin binds an absolute
  * target once and derives its exclusive same-directory temporary from it.
  * Relative paths remain valid through later process CWD changes. max_bytes is an

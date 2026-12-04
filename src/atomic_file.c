@@ -240,6 +240,23 @@ RecompAtomicFile *recomp_atomic_file_begin(const char *path,uint64_t max_bytes)
 RecompAtomicFile *recomp_atomic_file_begin_create(const char *path,uint64_t max_bytes)
 { return atomic_begin(path,max_bytes,ATOMIC_CREATE); }
 
+FILE *recomp_file_open_exclusive(const char *path,int binary)
+{
+    RecompAtomicFile *file=atomic_begin(path,UINT64_MAX,NATIVE_EXCLUSIVE_CREATE);
+    if(!file)return NULL;
+#ifdef _WIN32
+    if(!binary&&_setmode(_fileno(file->stream),_O_TEXT)==-1){
+        recomp_atomic_file_abort(file);return NULL;
+    }
+#else
+    (void)binary;
+#endif
+    FILE *stream=file->stream;
+    file->stream=NULL;
+    recomp_atomic_file_abort(file);
+    return stream;
+}
+
 int recomp_atomic_file_write(RecompAtomicFile *file,const void *data,size_t bytes)
 {
     if(!file)return 0;
