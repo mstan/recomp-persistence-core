@@ -21,7 +21,7 @@ memory-card image; it is distinct from atomic replacement of an existing save.
 
 Current licensing and the grant for existing owner contributions are documented in [LICENSE-SCOPE.md](LICENSE-SCOPE.md).
 
-Private host-native persistence extraction, built without a console runtime or game inputs. It combines Retro-Runtime snapshot envelopes and identity checks with Genesis immutable asynchronous native-save writing and exclusive atomic publication. Production consumers remain unchanged.
+Public portable host-native persistence, built without a console runtime or game inputs. It combines Retro-Runtime snapshot envelopes and identity checks with Genesis immutable asynchronous native-save writing and exclusive atomic publication. Console engines consume it through the shared C and C++ interfaces below.
 
 ## Build and link
 
@@ -42,6 +42,12 @@ Slot names are derived from bounded zero-based indices. Header-only slot listing
 SlotStore clears optional compatibility promises and binds disposable snapshots to the current build. No old-state migration is required. The lower-level inherited `retro::state` envelope API remains available, including its explicit compatibility fields, but does not bypass SlotStore's build-specific policy.
 
 Envelope publication streams its header, thumbnail and already-owned state bytes through one bounded file transaction, preserving the existing format without allocating a second complete envelope/state image.
+
+`retro::state::write_state_create` writes that same envelope using exclusive
+atomic creation. It refuses an existing destination without opening or replacing
+it, for checkpoint callers whose contract is create-new. `write_state` retains
+its replacement behavior. Neither API changes the envelope format or the
+engine's build-specific snapshot/version policy.
 
 RewindStore holds engine-owned snapshots within an explicit byte budget and evicts oldest complete entries. It does not serialize the machine or choose a rewind schedule. Native persistent progress is a separate API/directory contract; never use a snapshot slot path for a native save.
 

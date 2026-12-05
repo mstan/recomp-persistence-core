@@ -85,6 +85,12 @@ std::vector<std::uint8_t> make_thumbnail(const std::uint8_t* rgba, std::uint32_t
 bool write_state(const fs::path& path, StateHeader header, const std::vector<std::uint8_t>& thumb,
                  const void* state, std::uint64_t size, std::string* error);
 
+// Same envelope and bounded writer, published only if the final name is absent.
+// Existing files/saves/symlinks are never opened or replaced. Failed creation
+// leaves the prior destination intact. The caller still owns state versions.
+bool write_state_create(const fs::path& path, StateHeader header, const std::vector<std::uint8_t>& thumb,
+                        const void* state, std::uint64_t size, std::string* error);
+
 // True when the file begins with the envelope magic. A file that does not is
 // a bare core state (what n64lle's gates and `--load-state` have always used).
 bool is_envelope(const fs::path& path);

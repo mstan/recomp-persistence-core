@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <fstream>
 #include <filesystem>
+#include <chrono>
 namespace fs=std::filesystem;
 namespace state=retro::state;
 static int g_failures=0;
@@ -39,6 +40,19 @@ void test_envelope(const fs::path& dir) {
     CHECK(back.identity.accessories.size() == 2 && back.identity.accessories[1] == id.accessories[1]);
     CHECK(back.identity.accessories.size() == 2 && back.identity.accessories[1].content_sha256.empty());
     CHECK(state::check_state(back, id, got).empty());
+
+    // Checkpoint publication must never replace existing native data or states.
+    const auto created_path = dir / ("create-only-" + std::to_string(
+        std::chrono::steady_clock::now().time_since_epoch().count()) + ".rstate");
+    const bool created = state::write_state_create(created_path, h, {}, bytes.data(), bytes.size(), &err);
+    CHECK(created);
+    const std::vector<std::uint8_t> replacement = {9, 8};
+    CHECK(!state::write_state_create(created_path, h, {}, replacement.data(), replacement.size(), &err));
+    state::StateHeader created_header;
+    std::vector<std::uint8_t> created_bytes;
+    CHECK(state::read_state(created_path, created_header, created_bytes, &err));
+    CHECK(created_bytes == bytes && created_header.frame_number == h.frame_number);
+    if (created) fs::remove(created_path);
 
     // Native Unicode paths must use UTF-8 bytes at the C boundary under both
     // C++17's std::string and C++20's std::u8string representation.
