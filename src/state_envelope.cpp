@@ -219,8 +219,10 @@ std::vector<std::uint8_t> make_thumbnail(const std::uint8_t* rgba, std::uint32_t
     return out;
 }
 
-bool write_state(const fs::path& path, StateHeader header, const std::vector<std::uint8_t>& thumb,
-                 const void* state, std::uint64_t size, std::string* error) {
+static bool write_state_impl(const fs::path& path, StateHeader& header,
+                             const std::vector<std::uint8_t>& thumb,
+                             const void* state, std::uint64_t size,
+                             std::string* error, bool create_only) {
     auto fail = [&](const std::string& m) {
         if (error) *error = path.string() + ": " + m;
         return false;
@@ -253,7 +255,8 @@ bool write_state(const fs::path& path, StateHeader header, const std::vector<std
     if (size > std::numeric_limits<std::uint64_t>::max() - overhead)
         return fail("state envelope size overflow");
     const auto utf8_path=path.u8string();
-    auto* file = recomp_atomic_file_begin(reinterpret_cast<const char*>(utf8_path.c_str()), overhead + size);
+    const auto begin = create_only ? recomp_atomic_file_begin_create : recomp_atomic_file_begin;
+    auto* file = begin(reinterpret_cast<const char*>(utf8_path.c_str()), overhead + size);
     if (!file) return fail("cannot create atomic state transaction");
     if (!recomp_atomic_file_write(file, head.data(), head.size()) ||
         (has_thumb && !recomp_atomic_file_write(file, thumb.data(), thumb.size())) ||
@@ -265,6 +268,16 @@ bool write_state(const fs::path& path, StateHeader header, const std::vector<std
     if (!recomp_atomic_file_commit(file))
         return fail("atomic state publication failed");
     return true;
+}
+
+bool write_state(const fs::path& path, StateHeader header, const std::vector<std::uint8_t>& thumb,
+                 const void* state, std::uint64_t size, std::string* error) {
+    return write_state_impl(path, header, thumb, state, size, error, false);
+}
+
+bool write_state_create(const fs::path& path, StateHeader header, const std::vector<std::uint8_t>& thumb,
+                        const void* state, std::uint64_t size, std::string* error) {
+    return write_state_impl(path, header, thumb, state, size, error, true);
 }
 
 bool is_envelope(const fs::path& path) {
