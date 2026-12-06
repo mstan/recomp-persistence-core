@@ -1,6 +1,7 @@
 #include "worker.h"
 #include <future>
 #include <new>
+#include <system_error>
 #include <chrono>
 struct RecompWorker { std::future<void> job; };
 extern "C" RecompWorker* recomp_worker_create(void) { return new(std::nothrow) RecompWorker; }
